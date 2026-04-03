@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: ipl-cricket-server
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn server:app
