@@ -23,6 +23,24 @@ def is_ipl_match(title):
 def home():
     return jsonify({'status': 'IPL Server Running!'})
 
+# ← YAHAN ADD KARO NAYA DEBUG ROUTE
+@app.route('/debug')
+def debug():
+    try:
+        url = "https://www.cricbuzz.com/live-cricket-scores/149699/rr-vs-gt-9th-match-indian-premier-league-2026"
+        response = requests.get(url, headers=headers, timeout=10)
+        soup = BeautifulSoup(response.text, 'html.parser')
+        
+        all_classes = []
+        for tag in soup.find_all(['div', 'span'], class_=True):
+            for c in tag.get('class', []):
+                if any(x in c for x in ['score', 'scr', 'run', 'inn', 'bat', 'tm', 'min']):
+                    all_classes.append({'class': c, 'text': tag.text.strip()[:50]})
+        
+        return jsonify({'classes': all_classes[:50]})
+    except Exception as e:
+        return jsonify({'error': str(e)})
+
 @app.route('/live-scores')
 def live_scores():
     try:
