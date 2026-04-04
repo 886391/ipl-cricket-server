@@ -56,23 +56,34 @@ def live_scores():
                 # Score scrape - multiple methods
                 scores = []
 
-                # Method 1
-                score_divs = match_soup.find_all('div', class_=lambda c: c and 'cb-hmscg-inn-detls' in c)
-                team_divs = match_soup.find_all('div', class_=lambda c: c and 'cb-hmscg-tm-nm' in c)
+                
+                # Method 1 - miniscore
+                mini_teams = match_soup.find_all('div', class_=lambda c: c and 'cb-hmscg-tm-nm' in c)
+                mini_scores = match_soup.find_all('div', class_=lambda c: c and 'cb-hmscg-inn-detls' in c)
 
-                if score_divs and team_divs:
-                    for i, score_div in enumerate(score_divs):
-                        score_text = score_div.text.strip()
-                        team_name = team_divs[i].text.strip() if i < len(team_divs) else ''
-                        if score_text and team_name:
+                if mini_teams and mini_scores:
+                    for i in range(min(len(mini_teams), len(mini_scores))):
+                        team_name = mini_teams[i].text.strip()
+                        score_text = mini_scores[i].text.strip()
+                        if team_name and score_text:
                             scores.append({'team': team_name, 'score': score_text})
 
-                # Method 2
+                # Method 2 - livescore strip
                 if not scores:
-                    scrd_items = match_soup.find_all('div', class_=lambda c: c and 'cb-scrd-itms' in c)
-                    for item in scrd_items[:2]:
-                        text = item.text.strip()
-                        if text:
+                    bat_teams = match_soup.find_all('div', class_=lambda c: c and 'cb-min-tm' in c)
+                    bat_scores = match_soup.find_all('div', class_=lambda c: c and 'cb-min-itm-rw' in c)
+                    for i in range(min(len(bat_teams), len(bat_scores))):
+                        t = bat_teams[i].text.strip()
+                        s = bat_scores[i].text.strip()
+                        if t and s:
+                            scores.append({'team': t, 'score': s})
+
+                # Method 3 - fallback, koi bhi score text
+                if not scores:
+                    all_score_spans = match_soup.find_all('span', class_=lambda c: c and 'cb-font-20' in c)
+                    for span in all_score_spans[:4]:
+                        text = span.text.strip()
+                        if text and any(char.isdigit() for char in text):
                             scores.append({'team': '', 'score': text})
 
                 # Status scrape
