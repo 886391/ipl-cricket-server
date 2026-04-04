@@ -74,49 +74,32 @@ def live_scores():
                 # Score scrape - multiple methods
                 scores = []
 
-                
-                # Method 1 - miniscore
-                mini_teams = match_soup.find_all('div', class_=lambda c: c and 'cb-hmscg-tm-nm' in c)
-                mini_scores = match_soup.find_all('div', class_=lambda c: c and 'cb-hmscg-inn-detls' in c)
+                # Method 1 - min-w-[60px] class (Cricbuzz new structure)
+                all_tags = match_soup.find_all(True, class_=True)
+                score_texts = []
+                for tag in all_tags:
+                    classes = ' '.join(tag.get('class', []))
+                    if 'min-w-[60px]' in classes:
+                        text = tag.text.strip()
+                        if text and text not in ['', 'VS', 'vs']:
+                            score_texts.append(text)
 
-                if mini_teams and mini_scores:
-                    for i in range(min(len(mini_teams), len(mini_scores))):
-                        team_name = mini_teams[i].text.strip()
-                        score_text = mini_scores[i].text.strip()
-                        if team_name and score_text:
-                            scores.append({'team': team_name, 'score': score_text})
+                # Team names aur scores alag karo
+                team_codes = ['CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG']
+                for text in score_texts:
+                    text_upper = text.upper()
+                    is_team = any(tc in text_upper for tc in team_codes)
+                    has_digit = any(char.isdigit() for char in text)
+                    if has_digit and not is_team:
+                        scores.append({'team': '', 'score': text})
 
-                # Method 2 - livescore strip
+                # Method 2 - text-cbItmBkgDark fallback
                 if not scores:
-                    bat_teams = match_soup.find_all('div', class_=lambda c: c and 'cb-min-tm' in c)
-                    bat_scores = match_soup.find_all('div', class_=lambda c: c and 'cb-min-itm-rw' in c)
-                    for i in range(min(len(bat_teams), len(bat_scores))):
-                        t = bat_teams[i].text.strip()
-                        s = bat_scores[i].text.strip()
-                        if t and s:
-                            scores.append({'team': t, 'score': s})
-
-                # Method 3 - fallback, koi bhi score text
-                if not scores:
-                    all_score_spans = match_soup.find_all('span', class_=lambda c: c and 'cb-font-20' in c)
-                    for span in all_score_spans[:4]:
-                        text = span.text.strip()
+                    live_divs = match_soup.find_all(class_=lambda c: c and 'text-cbItmBkgDark' in c)
+                    for div in live_divs[:4]:
+                        text = div.text.strip()
                         if text and any(char.isdigit() for char in text):
                             scores.append({'team': '', 'score': text})
-
-                # Status scrape
-                status_div = (
-                    match_soup.find('div', class_=lambda c: c and 'cb-text-live' in c) or
-                    match_soup.find('div', class_=lambda c: c and 'cb-text-complete' in c) or
-                    match_soup.find('div', class_=lambda c: c and 'cb-text-stumps' in c) or
-                    match_soup.find('div', class_=lambda c: c and 'cb-text-preview' in c) or
-                    match_soup.find('div', class_=lambda c: c and 'cb-text-inprogress' in c)
-                )
-                status = status_div.text.strip() if status_div else ''
-
-                if not status:
-                    parts = title.split(' - ')
-                    status = parts[1].strip() if len(parts) > 1 else ''
 
                 # Venue scrape
                 venue = ''
